@@ -7,6 +7,7 @@ import { engine } from '../store/engine';
 import { Bar, Btn, Card, Chip, LineChart, Stat, toast } from '../ui/common';
 import { useEngine, useLocalState } from '../ui/hooks';
 import { fmtInt, fmtTime } from '../core/util';
+import { LiveWatch } from '../ui/LiveWatch';
 
 interface DevResult {
   info: DeviceInfo;
@@ -251,6 +252,8 @@ export function TrainPage({ sh }: { sh: Shared }) {
           </div>
         )}
       </Card>
+
+      {tr && (st === 'running' || st === 'paused') && <LiveWatch />}
 
       {tr && (
         <>

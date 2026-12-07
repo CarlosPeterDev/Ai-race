@@ -188,10 +188,12 @@ export function recommend(info: DeviceInfo, b: Bench): Recommendation {
 
   // network size: bigger helps only if updates stay cheap relative to simulation
   const msPer = (h: number[]) => b.nets.find((n) => n.hidden[0] === h[0])?.msPerSample ?? 0.05;
+  // The network update (backprop) costs ~10x more than driving the cars, and with few
+  // workers it runs on one core. Measured: 64x64 learns ~3x faster per minute than 128x128
+  // on a 2-core device, so only machines with many workers get the larger brains.
   let hidden = [64, 64];
-  if (tier === 'mid') hidden = [96, 96];
-  if (tier === 'high') hidden = [128, 128];
-  if (tier === 'ultra') hidden = [128, 128];
+  if (workers >= 4 && tier !== 'low') hidden = [96, 96];
+  if (workers >= 7 && (tier === 'high' || tier === 'ultra')) hidden = [128, 128];
   const hiddenKey = hidden[0] === 96 ? [128, 128] : hidden;
   const updMs = msPer(hiddenKey) * (hidden[0] === 96 ? 0.6 : 1);
   reasons.push(
@@ -200,7 +202,7 @@ export function recommend(info: DeviceInfo, b: Bench): Recommendation {
 
   // batch size: aim for one iteration ≈ 1.5-3 s
   const steps = tier === 'low' ? 96 : tier === 'mid' ? 128 : 128;
-  const epochs = tier === 'low' ? 3 : 4;
+  const epochs = 3;
   const minibatches = tier === 'low' ? 4 : tier === 'mid' ? 4 : 8;
   const simSec = 1 / Math.max(1, perWorker);
   const costPerSample = simSec + epochs * updMs * 0.001 * 1.6;
