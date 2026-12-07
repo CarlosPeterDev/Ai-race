@@ -281,7 +281,7 @@ export class Engine {
   async startFromBrain(b: BrainFile) {
     if (this.status !== 'idle') return;
     const s = deepClone(this.settings);
-    s.sensors = { ...s.sensors, ...b.sensors };
+    s.sensors = { ...s.sensors, lookFar: false, ...b.sensors };
     s.net.hidden = [...b.hidden];
     s.car = { ...b.car };
     this.settings = s;

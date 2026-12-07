@@ -142,6 +142,7 @@ export class Trainer {
   lr: number;
   elapsed = 0;
   unlocked = 2;
+  unlockIt = 0; // iteration of the last curriculum unlock
   mastery: Record<string, number> = {};
   history: HistoryPoint[] = [];
   best: { score: number; theta: Float32Array; obsStat: RunningStat; results: EvalResult[]; it: number } | null = null;
@@ -250,6 +251,15 @@ export class Trainer {
     return Math.max(0.05, Math.sqrt(this.ret.m2 / this.ret.n));
   }
 
+  /** Keep exploration alive: action noise never drops below ppo.minStd. */
+  private clampStd() {
+    const lo = Math.log(Math.max(0.01, this.s.ppo.minStd));
+    for (let k = 0; k < 2; k++) {
+      const j = this.lay.logStdOff + k;
+      if (this.theta[j] < lo) this.theta[j] = lo;
+    }
+  }
+
   async iteratePPO(): Promise<IterReport> {
     const s = this.s;
     const W = this.pool.size;
@@ -313,6 +323,7 @@ export class Trainer {
           for (let j = 0; j < g.length; j++) g[j] *= k;
         }
         this.adam.step(this.theta, g, this.lr);
+        this.clampStd();
       }
       epochsDone++;
       lastKL = klN ? klSum / klN : 0;
@@ -651,7 +662,14 @@ export class Trainer {
     const activeIds = new Set(this.activeMaps().map((d) => d.id));
     const onActive = results.filter((r) => activeIds.has(r.id));
     const rate = onActive.length ? onActive.filter((r) => r.completed).length / onActive.length : 0;
-    if (this.choice.mode === 'curriculum' && rate >= 0.8 && this.unlocked < this.catalogue.length) this.unlocked++;
+    // Unlock the next map when the current ones are mastered (>=80% laps), or when they are mostly
+    // fine (>=50%) and enough time has passed: a single very hard map must not block the rest forever.
+    if (this.choice.mode === 'curriculum' && this.unlocked < this.catalogue.length) {
+      if (rate >= 0.8 || (rate >= 0.5 && this.it - this.unlockIt >= 100)) {
+        this.unlocked++;
+        this.unlockIt = this.it;
+      }
+    }
     // a "best" brain must be at least as good on at least as many maps
     let isBest = false;
     const key = score + results.length * 0.01;
@@ -717,6 +735,7 @@ export class Trainer {
     this.lr = cp.lr;
     this.elapsed = cp.elapsed;
     this.unlocked = cp.unlocked;
+    this.unlockIt = cp.it;
     this.mastery = { ...cp.mastery };
     this.history = cp.history ?? [];
     this.lastEval = cp.lastEval ?? [];

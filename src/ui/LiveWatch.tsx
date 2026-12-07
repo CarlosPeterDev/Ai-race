@@ -91,7 +91,7 @@ export function LiveWatch() {
     if (n >= 60) acc.current = 0;
     const c = a.sim.cars[0];
     const st = a.standings()[0];
-    setHud(`${tag.current} · ${Math.round(Math.hypot(c.u, c.v) * 3.6)} km/h · ${a.time.toFixed(1)} s${a.over ? (c.finishReason === 'finished' ? ' · 🏁 ' + fmtTime(c.finishTime) : ' · ✖ ' + (c.finishReason || 'out')) : ''} · ${Math.round((st?.prog ?? 0) * 100)}%`);
+    setHud(`${tag.current} · ${Math.round(Math.hypot(c.u, c.v) * 3.6)} km/h · ${a.time.toFixed(1)} s${a.over ? (c.finishReason === 'finished' ? ' · 🏁 ' + fmtTime(c.finishTime) : ' · ✖ ' + (c.finishReason || 'out')) : ''} · ${Math.round(Math.max(0, st?.prog ?? 0) / a.track.length * 100)}%`);
   };
 
   if (!tr) return null;

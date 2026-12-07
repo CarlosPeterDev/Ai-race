@@ -66,7 +66,7 @@ export function parseBrain(raw: any): BrainCheck {
   }
   try {
     const def = defaultSettings();
-    const sensors: SensorConfig = { ...def.sensors, ...(raw.sensors ?? {}) };
+    const sensors: SensorConfig = { ...def.sensors, lookFar: false, ...(raw.sensors ?? {}) };
     const car: CarParams = { ...def.car, ...(raw.car ?? {}) };
     const hidden: number[] = Array.isArray(raw.hidden) ? raw.hidden.map(Number) : [];
     if (!hidden.length || hidden.some((h) => !(h >= 4 && h <= 2048))) errors.push('Invalid network size.');

@@ -33,6 +33,7 @@ export interface SensorConfig {
   imu: boolean; // speed, slip, yaw rate, accelerations
   lane: boolean; // lateral offset + heading error to the road
   lookahead: boolean; // road geometry ahead (GPS / pace-note style)
+  lookFar?: boolean; // long range pace notes: far curvature + safe speed ahead (missing = off, keeps old brains valid)
   detectCars: boolean; // rays also hit other cars
   noise: number; // observation noise (fraction), training only
 }
@@ -93,6 +94,7 @@ export interface PPOConfig {
   targetKL: number;
   adaptiveLR: boolean;
   logStd0: number;
+  minStd: number; // floor for action noise so exploration never dies
 }
 
 export interface ESConfig {
@@ -158,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
     imu: true,
     lane: true,
     lookahead: true,
+    lookFar: true,
     detectCars: true,
     noise: 0.01,
   },
@@ -212,6 +215,7 @@ export const DEFAULT_SETTINGS: Settings = {
     targetKL: 0.03,
     adaptiveLR: true,
     logStd0: -0.8,
+    minStd: 0.2,
   },
   es: { population: 64, sigma: 0.05, lr: 0.03, episodes: 2, warmIterations: 30 },
   train: {
@@ -310,6 +314,7 @@ export const SETTING_SPECS: SettingSpec[] = [
   S('ppo.epochs', 'Epochs', 'PPO', 1, 12, 1, 'Passes over each batch', true),
   S('ppo.minibatches', 'Minibatches / worker', 'PPO', 1, 16, 1, 'Mini-batches per epoch per worker', true),
   S('ppo.entropy', 'Entropy bonus', 'PPO', 0, 0.05, 0.0005, 'Exploration pressure'),
+  S('ppo.minStd', 'Minimum action noise', 'PPO', 0.02, 0.6, 0.01, 'Exploration floor: stops the car from becoming over-confident and stuck'),
   S('ppo.vf', 'Value coefficient', 'PPO', 0.1, 2, 0.05, 'Critic loss weight'),
   S('ppo.maxGradNorm', 'Grad clip', 'PPO', 0.1, 5, 0.1, 'Global gradient norm clip'),
   S('ppo.targetKL', 'Target KL', 'PPO', 0.002, 0.2, 0.002, 'Adaptive-LR target'),
@@ -336,6 +341,7 @@ export const SETTING_BOOLS = [
   'sensors.imu',
   'sensors.lane',
   'sensors.lookahead',
+  'sensors.lookFar',
   'sensors.detectCars',
   'env.carCollisions',
   'reward.coachFade',
@@ -457,9 +463,11 @@ export function resolveAngles(s: SensorConfig): number[] {
   return s.angles && s.angles.length >= 7 ? s.angles : makeAngles(s.count);
 }
 
+export const FAR_DIM = 8;
+
 export function obsDimFor(s: SensorConfig): number {
   const r = resolveAngles(s).length;
-  return r + (s.imu ? 6 : 0) + 2 + (s.lane ? 4 : 0) + (s.lookahead ? 10 : 0);
+  return r + (s.imu ? 6 : 0) + 2 + (s.lane ? 4 : 0) + (s.lookahead ? 10 : 0) + (s.lookFar ? FAR_DIM : 0);
 }
 
 export const ACTION_DIM = 2;

@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
   'sensors.imu': 'IMU inputs (speed, slip, accelerations)',
   'sensors.lane': 'Lane inputs (offset & heading to the road)',
   'sensors.lookahead': 'Road look-ahead (upcoming points & curvature)',
+  'sensors.lookFar': 'Long-range pace notes (corners 100-200 m ahead, safe speed)',
   'sensors.detectCars': 'Sensors detect other cars',
   'env.carCollisions': 'Cars collide in training (off = ghost)',
   'reward.coachFade': 'Fade coach rewards as the car improves',
@@ -222,6 +223,7 @@ export function SettingsPage({ sh }: { sh: Shared }) {
                   <Toggle path="sensors.imu" draft={draft} change={change} />
                   <Toggle path="sensors.lane" draft={draft} change={change} />
                   <Toggle path="sensors.lookahead" draft={draft} change={change} />
+                  <Toggle path="sensors.lookFar" draft={draft} change={change} />
                   <Toggle path="sensors.detectCars" draft={draft} change={change} />
                   <div style={{ padding: '10px 0' }}>
                     <div className="nm">Distance sensor angles (degrees, 0 = straight ahead, + = left)</div>
@@ -238,7 +240,7 @@ export function SettingsPage({ sh }: { sh: Shared }) {
                     <SensorPreview angles={resolveAngles(draft.sensors)} />
                     <small className="mut">
                       {resolveAngles(draft.sensors).length} distance sensors + speed/slip/IMU + lane + look-ahead = {draft.sensors.count ? '' : ''}
-                      {resolveAngles(draft.sensors).length + (draft.sensors.imu ? 6 : 0) + 2 + (draft.sensors.lane ? 4 : 0) + (draft.sensors.lookahead ? 10 : 0)} network inputs.
+                      {resolveAngles(draft.sensors).length + (draft.sensors.imu ? 6 : 0) + 2 + (draft.sensors.lane ? 4 : 0) + (draft.sensors.lookahead ? 10 : 0) + (draft.sensors.lookFar ? 8 : 0)} network inputs.
                     </small>
                   </div>
                 </>

@@ -14,6 +14,7 @@ s.ppo.minibatches = Number(process.env.MB ?? 4);
 
 s.train.randomMapFraction = Number(process.env.RAND ?? 0);
 if (process.env.RS) s.env.randomStart = Number(process.env.RS);
+if (process.env.MINSTD) s.ppo.minStd = Number(process.env.MINSTD);
 if (process.env.LR) s.ppo.lr = Number(process.env.LR);
 const maps = builtinMaps();
 const pool = new LocalPool(Number(process.env.W ?? 1), 1);

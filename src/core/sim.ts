@@ -470,6 +470,22 @@ export class Sim {
         out[k++] = clamp(pt.k * 40, -3, 3);
       }
     }
+    if (sn.lookFar) {
+      // long-range pace notes: what the road does 100-200 m ahead and how fast it can be taken
+      const pt = this.tmpPt;
+      const far = [100, 140, 200];
+      for (let q = 0; q < far.length; q++) {
+        tr.pointAt(c.s + far[q], pt);
+        out[k++] = clamp(pt.k * 40, -3, 3);
+      }
+      const sd = [30, 60, 100, 150, 220];
+      const u = c.u;
+      for (let q = 0; q < sd.length; q++) {
+        const sw = (((c.s + sd[q]) % tr.length) + tr.length) % tr.length;
+        const ii = Math.min(tr.n - 1, Math.floor(sw / tr.ds));
+        out[k++] = clamp((this.ref.vref[ii] - u) / 40, -2, 2);
+      }
+    }
   }
 
   /* ------------------------------------------------------------ */
