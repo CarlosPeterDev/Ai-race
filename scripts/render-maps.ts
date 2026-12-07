@@ -1,0 +1,23 @@
+import { builtinMaps } from '../src/core/maps';
+import { Track } from '../src/core/track';
+import { defaultSettings } from '../src/core/settings';
+import { writeFileSync } from 'fs';
+const s = defaultSettings();
+const maps = builtinMaps();
+const cols = 4, cell = 360, rows = Math.ceil(maps.length / cols);
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * cell}" height="${rows * cell}" style="background:#0b0f17">`;
+maps.forEach((m, k) => {
+  const t = Track.build(m);
+  const ref = t.reference(s.car, s.reward.aggression);
+  const sc = (cell - 40) / Math.max(t.maxX - t.minX, t.maxY - t.minY);
+  const ox = (k % cols) * cell + 20 - t.minX * sc + ((cell - 40) - (t.maxX - t.minX) * sc) / 2;
+  const oy = Math.floor(k / cols) * cell + 28 - t.minY * sc + ((cell - 40) - (t.maxY - t.minY) * sc) / 2;
+  const poly = (xs: Float64Array, ys: Float64Array) => Array.from(xs).map((x, i) => `${(ox + x * sc).toFixed(1)},${(oy + ys[i] * sc).toFixed(1)}`).join(' ');
+  svg += `<polygon points="${poly(t.lx, t.ly)}" fill="#222a3a" stroke="#ff4d6d" stroke-width="1.2"/>`;
+  svg += `<polygon points="${poly(t.rx, t.ry)}" fill="#0b0f17" stroke="#ff4d6d" stroke-width="1.2"/>`;
+  svg += `<polyline points="${poly(ref.px, ref.py)} ${(ox + ref.px[0] * sc).toFixed(1)},${(oy + ref.py[0] * sc).toFixed(1)}" fill="none" stroke="#33e0a1" stroke-width="1"/>`;
+  svg += `<circle cx="${ox + t.cx[0] * sc}" cy="${oy + t.cy[0] * sc}" r="4" fill="#fff"/>`;
+  svg += `<text x="${(k % cols) * cell + 10}" y="${Math.floor(k / cols) * cell + 16}" fill="#fff" font-size="13" font-family="sans-serif">${m.name} (d${m.difficulty}, ${t.length.toFixed(0)}m)</text>`;
+});
+svg += '</svg>';
+writeFileSync('/tmp/maps.svg', svg);
